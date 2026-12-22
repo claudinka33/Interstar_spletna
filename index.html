@@ -223,7 +223,9 @@
 <link rel="preload" href="/assets/fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts.css">
 
-<link rel="stylesheet" href="/assets/site.css?v=4">
+<link rel="stylesheet" href="/assets/site.css?v=5">
+<link rel="preload" as="image" href="/assets/gradbisce/poster.webp" type="image/webp">
+<script type="importmap">{"imports":{"three":"/assets/gradbisce/three/three.module.min.js","three/addons/":"/assets/gradbisce/three/addons/"}}</script>
 </head>
 <body>
 
@@ -251,8 +253,9 @@
 <!-- =========== HERO =========== -->
 <main>
 <section class="hero" id="home" aria-labelledby="hero-title">
-  <div class="hero-grid"></div>
-  <div class="hero-yellow-blob"></div>
+  <!-- 3D gradbišče: slika je vidna takoj, animacija jo zamenja, ko se naloži -->
+  <div class="hero-3d" id="gradbisce" role="img" aria-label="3D prikaz gradnje ceste: bager, kamioni, finišer, valjarja in kontejnerji podjetja Interstar"></div>
+  <button class="hero-pavza" id="heroPavza" type="button" aria-label="Ustavi animacijo" hidden></button>
 
   <div class="hero-content">
     <div>
@@ -277,7 +280,11 @@
         </a>
       </div>
     </div>
+  </div>
+</section>
 
+<!-- =========== ŠTEVILKE =========== -->
+<section class="stats-band" aria-label="Interstar v številkah">
     <div class="hero-stats" aria-label="Naši rezultati v številkah">
       <div class="stat-card reveal reveal-delay-1">
         <div class="stat-num" data-count="26" data-cms="stat1.num" data-cms-label="Številka 1" data-cms-group="Številke" data-cms-type="count">0<span class="plus">+</span></div>
@@ -296,12 +303,6 @@
         <div class="stat-label" data-cms="stat4.label" data-cms-label="Opis številke 4" data-cms-group="Številke">Zaključenih projektov</div>
       </div>
     </div>
-  </div>
-
-  <div class="scroll-hint" aria-hidden="true">
-    <span>Scroll</span>
-    <div class="line"></div>
-  </div>
 </section>
 
 <!-- =========== MARQUEE =========== -->
@@ -1190,6 +1191,7 @@
 </a>
 
 <script src="/assets/site.js?v=4" defer></script>
+<script src="/assets/hero-3d.js?v=1" type="module"></script>
 <script src="/assets/consent.js?v=2" defer></script>
 
 </body>

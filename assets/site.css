@@ -367,6 +367,47 @@ body::before {
   .scroll-hint { display: none; }
 }
 
+/* ====== HERO 3D GRADBIŠČE ====== */
+.hero:has(.hero-3d) { min-height: 100vh; min-height: 100svh; align-items: flex-end; padding: 130px 40px 48px; }
+.hero-3d { position: absolute !important; inset: 0; background: var(--black) url(/assets/gradbisce/poster.webp) center/cover; }
+.hero:has(.hero-3d)::after {
+  content: '';
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: linear-gradient(0deg, rgba(10,10,10,0.9), rgba(10,10,10,0.62) 30%, rgba(10,10,10,0) 56%);
+}
+.hero-3d ~ .hero-content { grid-template-columns: minmax(0, 1fr); }
+.hero-3d ~ .hero-content .hero-tag { background: rgba(10,10,10,0.72); margin-bottom: 18px; }
+.hero-3d ~ .hero-content .hero-title { font-size: clamp(34px, 4.8vw, 76px); line-height: 1; letter-spacing: -2px; margin-bottom: 16px; }
+.hero-3d ~ .hero-content .accent::after { display: none; }
+.hero-3d ~ .hero-content .hero-subtitle { color: #e4e4e0; max-width: 680px; font-size: 16px; margin-bottom: 24px; }
+.hero-pavza {
+  position: absolute; z-index: 3; right: 40px; top: 120px;
+  width: 48px; height: 48px;
+  border: 0; border-radius: 50%;
+  background: var(--yellow); color: var(--black);
+  display: grid; place-items: center; cursor: pointer;
+}
+.hero-pavza[hidden] { display: none; }
+.hero-pavza:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
+.hero-pavza svg { width: 18px; height: 18px; fill: currentColor; }
+.stats-band { padding: 40px; }
+.stats-band .hero-stats { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.stats-band .stat-card { margin-bottom: 0; }
+.stats-band .stat-card:hover { transform: translateY(-4px); }
+@media (max-width: 900px) {
+  .hero:has(.hero-3d) { padding: 100px 20px 32px; }
+  .hero-3d ~ .hero-content .hero-title { letter-spacing: -1px; }
+  .hero-3d ~ .hero-content .hero-subtitle { font-size: 15px; }
+  .hero-pavza { top: 92px; right: 20px; width: 44px; height: 44px; }
+  .hero-3d ~ .hero-content .hero-ctas { flex-wrap: nowrap; gap: 10px; }
+  .hero-3d ~ .hero-content .btn { flex: 1; justify-content: center; padding: 16px 10px; font-size: 13px; letter-spacing: 0.5px; white-space: nowrap; }
+  .stats-band .stat-num { font-size: 46px; }
+  .stats-band { padding: 20px; }
+  .stats-band .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stats-band .stat-card { padding: 20px 16px; }
+}
+
 /* ====== MARQUEE ====== */
 .marquee {
   background: var(--yellow);
