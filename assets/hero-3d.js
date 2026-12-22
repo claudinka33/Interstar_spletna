@@ -6,7 +6,7 @@ const ikona = tece => {
 };
 async function zazeni() {
   try {
-    const { gradbisce } = await import('./gradbisce/gradbisce.js?v=2');
+    const { gradbisce } = await import('./gradbisce/gradbisce.js?v=3');
     const a = await gradbisce(el, { logo: '/assets/gradbisce/logo.webp', zacetek: 1.2, dvig: (w, h) => w < h ? .2 : .13 });
     ikona(a.tece); gumb.hidden = false; gumb.onclick = () => ikona(a.predvajaj());
   } catch (e) { console.warn('3D ni na voljo, ostane slika.', e); }

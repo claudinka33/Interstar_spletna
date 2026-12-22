@@ -388,6 +388,8 @@ body::before {
   background: var(--yellow); color: var(--black);
   display: grid; place-items: center; cursor: pointer;
 }
+/* zamegljen meni bi se moral preračunati ob vsaki sličici animacije */
+body:has(.hero-3d) .nav { backdrop-filter: none; background: rgba(10,10,10,0.88); }
 .hero-pavza[hidden] { display: none; }
 .hero-pavza:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
 .hero-pavza svg { width: 18px; height: 18px; fill: currentColor; }

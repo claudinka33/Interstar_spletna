@@ -36,11 +36,12 @@ function stones(u, v, n, s) {            // celični šum – kamni: [razdalja d
   }
   return [Math.sqrt(d2) - Math.sqrt(d1), id];
 }
-function surface(N, bump, fn, aniso) {   // fn(u,v) -> [višina, r, g, b]
+const oddih = () => new Promise(r => setTimeout(r));
+async function surface(N, bump, fn, aniso) {   // fn(u,v) -> [višina, r, g, b]
   const H = new Float32Array(N * N), c = new Uint8Array(N * N * 4), nn = new Uint8Array(N * N * 4);
-  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
+  for (let y = 0, i = 0; y < N; y++) { if (y % 48 === 47) await oddih(); for (let x = 0; x < N; x++, i++) {
     const [h, r, g, b] = fn(x / N, y / N); H[i] = h; c.set([clamp(r) * 255, clamp(g) * 255, clamp(b) * 255, clamp(h) * 255], i * 4);
-  }
+  } }
   for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
     const dx = (H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N]) * bump, dy = (H[((y + 1) % N) * N + x] - H[((y + N - 1) % N) * N + x]) * bump, l = 1 / hypot(dx, dy, 1);
     nn.set([(-dx * l * .5 + .5) * 255, (-dy * l * .5 + .5) * 255, (l * .5 + .5) * 255, 255], i * 4);
@@ -126,18 +127,19 @@ export async function gradbisce(el, { logo = 'logo.webp', kakovost = 'auto', zac
 
   /* površine */
   const T = {};
-  T.gravel = surface(512, 2.6, (u, v) => { const [e, i] = stones(u, v, 34, 1), [e2, i2] = stones(u, v, 80, 5), f = fbm(u * 6, v * 6, 6, 2), k = e > .2 ? 1 : 0, h = max(clamp(e * 1.5) * (.55 + i * .45), clamp(e2) * .42), c = (k ? .36 + i * .3 : .28 + i2 * .22) * (.72 + h * .4) + (f - .5) * .12; return [h, c * 1.05, c, c * .92]; }, AN); await pauza();
-  T.asph = surface(512, 1.5, (u, v) => { const [e, i] = stones(u, v, 90, 2), f = fbm(u * 5, v * 5, 5, 3), h = clamp(e * 1.4) * (.4 + i * .6), c = .15 + i * i * .2 * clamp(e * 2) + (f - .5) * .06; return [h, c, c, c * 1.03]; }, AN); await pauza();
-  T.dirt = surface(512, 5, (u, v) => { const f = fbm(u * 5, v * 5, 5, 4, 6), g = fbm(u * 22, v * 22, 22, 8, 3), [e, i] = stones(u, v, 26, 6), p = i > .72 ? clamp(e * 2.2) : 0, h = f * .55 + g * .28 + p * .22, c = .2 + f * .34 + g * .12; return [h, lerp(c * 1.06, .55, p * .7), lerp(c * .82, .51, p * .7), lerp(c * .6, .44, p * .7)]; }, AN); await pauza();
-  T.grass = surface(512, 4, (u, v) => { const f = fbm(u * 5, v * 5, 5, 11), g = fbm(u * 60, v * 34, 2, 13, 1), h = vnoise(u * 128, v * 90 | 0, 128, 3) * .5 + vnoise(u * 90, v * 90, 90, 5) * .5, d = ss(.55, .8, f), c = .55 + h * .7; return [h, lerp(.19, .36, d) * c, lerp(.29, .35, d) * c, .1 * c + d * .05]; }, AN); await pauza();
+  T.gravel = await surface(512, 2.6, (u, v) => { const [e, i] = stones(u, v, 34, 1), [e2, i2] = stones(u, v, 80, 5), f = fbm(u * 6, v * 6, 6, 2), k = e > .2 ? 1 : 0, h = max(clamp(e * 1.5) * (.55 + i * .45), clamp(e2) * .42), c = (k ? .36 + i * .3 : .28 + i2 * .22) * (.72 + h * .4) + (f - .5) * .12; return [h, c * 1.05, c, c * .92]; }, AN); await pauza();
+  T.asph = await surface(512, 1.5, (u, v) => { const [e, i] = stones(u, v, 90, 2), f = fbm(u * 5, v * 5, 5, 3), h = clamp(e * 1.4) * (.4 + i * .6), c = .15 + i * i * .2 * clamp(e * 2) + (f - .5) * .06; return [h, c, c, c * 1.03]; }, AN); await pauza();
+  T.dirt = await surface(512, 5, (u, v) => { const f = fbm(u * 5, v * 5, 5, 4, 6), g = fbm(u * 22, v * 22, 22, 8, 3), [e, i] = stones(u, v, 26, 6), p = i > .72 ? clamp(e * 2.2) : 0, h = f * .55 + g * .28 + p * .22, c = .2 + f * .34 + g * .12; return [h, lerp(c * 1.06, .55, p * .7), lerp(c * .82, .51, p * .7), lerp(c * .6, .44, p * .7)]; }, AN); await pauza();
+  T.grass = await surface(512, 4, (u, v) => { const f = fbm(u * 5, v * 5, 5, 11), g = fbm(u * 60, v * 34, 2, 13, 1), h = vnoise(u * 128, v * 90 | 0, 128, 3) * .5 + vnoise(u * 90, v * 90, 90, 5) * .5, d = ss(.55, .8, f), c = .55 + h * .7; return [h, lerp(.19, .36, d) * c, lerp(.29, .35, d) * c, .1 * c + d * .05]; }, AN); await pauza();
 
   /* materiali */
-  const GN = `float gH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5);}
-    float gN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(gH(i),gH(i+vec3(1,0,0)),f.x),mix(gH(i+vec3(0,1,0)),gH(i+vec3(1,1,0)),f.x),f.y),mix(mix(gH(i+vec3(0,0,1)),gH(i+vec3(1,0,1)),f.x),mix(gH(i+vec3(0,1,1)),gH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+  // 3D šum iz ene teksture (mnogo ceneje kot računanje v senčilniku)
+  const zT = (() => { const N = 256, a = new Uint8Array(N * N), d = new Uint8Array(N * N * 4); for (let i = 0; i < a.length; i++) a[i] = rnd(0, 256); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; d[i * 4] = a[i]; d[i * 4 + 1] = a[((y + 17) % N) * N + (x + 37) % N]; d[i * 4 + 3] = 255; } const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })(), tZ = { value: zT };
+  const GN = `uniform sampler2D tZ;float gN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 u=texture2D(tZ,(i.xy+vec2(37.,17.)*i.z+f.xy+.5)/256.).rg;return mix(u.x,u.y,f.z);}
 `;
   const grime = (m, a = 1) => {           // prah in umazanija na strojih, močnejša pri tleh
     m.onBeforeCompile = s => {
-      s.uniforms.uG = { value: a };
+      s.uniforms.uG = { value: a }; s.uniforms.tZ = tZ;
       s.vertexShader = 'varying vec3 vO;varying float vH;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvO=position;\n#ifdef USE_INSTANCING\nvH=(modelMatrix*instanceMatrix*vec4(transformed,1.)).y;\n#else\nvH=(modelMatrix*vec4(transformed,1.)).y;\n#endif');
       s.fragmentShader = 'varying vec3 vO;varying float vH;uniform float uG;\n' + GN + s.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -171,30 +173,32 @@ export async function gradbisce(el, { logo = 'logo.webp', kakovost = 'auto', zac
     const e = Math.exp(-(((x - 29.3) / 4.2) ** 4) - (((z + 17) / 3) ** 4)); h -= e * (1.9 + nz(x, z, 2) * .7);     // izkop
     return h;
   };
-  const ground = new THREE.PlaneGeometry(560, 330, q ? 420 : 280, q ? 260 : 170); ground.rotateX(-PI / 2); ground.translate(0, 0, -105);
+  const ground = new THREE.PlaneGeometry(560, 330, q > 1 ? 420 : 260, q > 1 ? 260 : 160); ground.rotateX(-PI / 2); ground.translate(0, 0, -105);
   { const p = ground.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), z = p.getZ(i) + 105; x = Math.sign(x) * (abs(x) / 280) ** 1.7 * 280; z = Math.sign(z) * (abs(z) / 165) ** 1.6 * (z > 0 ? 60 : 270); p.setX(i, x); p.setZ(i, z); p.setY(i, height(x, z)); } ground.computeVertexNormals(); }
   const gMat = std(0xffffff, .97);
   gMat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tG: { value: T.grass[0] }, tD: { value: T.dirt[0] }, tDn: { value: T.dirt[1] }, tGn: { value: T.grass[1] }, tS: { value: T.gravel[0] }, tSn: { value: T.gravel[1] } });
-    s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW=transformed;');
-    s.fragmentShader = 'varying vec3 vW;uniform sampler2D tG,tD,tDn,tGn,tS,tSn;\n' + GN + s.fragmentShader
+    Object.assign(s.uniforms, { tZ, tG: { value: T.grass[0] }, tD: { value: T.dirt[0] }, tDn: { value: T.dirt[1] }, tGn: { value: T.grass[1] }, tS: { value: T.gravel[0] }, tSn: { value: T.gravel[1] } });
+    s.vertexShader = 'varying vec3 vW,vWn;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW=transformed;vWn=normal;');
+    s.fragmentShader = 'varying vec3 vW,vWn;uniform sampler2D tG,tD,tDn,tGn,tS,tSn;\n' + GN + s.fragmentShader
       .replace('#include <map_fragment>', `vec2 w=vW.xz;float n1=gN(vec3(w*.16,1.)),n2=gN(vec3(w*.9,2.)),n3=gN(vec3(w*.035,5.));
         float ed=(n1-.5)*7.+(n2-.5)*2.;
         float site=smoothstep(-28.,-25.,w.y+ed*.6)*smoothstep(8.6,6.2,w.y+ed*.45);
         float hard=smoothstep(-13.,-11.,w.y+ed*.25)*smoothstep(6.,4.8,w.y+ed*.12)*.9;
-        vec3 cg=1.45*texture2D(tG,w*.22).rgb*mix(.75,1.25,texture2D(tG,w*.031).g*2.6)*mix(vec3(.82,.95,.8),vec3(1.25,1.1,.8),n3);
-        vec3 cd=mix(texture2D(tD,w*.19).rgb,texture2D(tD,w.yx*.047).rgb,.4);
-        vec3 cs=texture2D(tS,w*.55).rgb*vec3(1.4,1.3,1.14);cd=mix(vec3(dot(cd,vec3(.33))),cd,.62)*1.45;
+        // vzorči samo površine, ki so na tem mestu res vidne
+        vec2 gx=dFdx(w),gy=dFdy(w);vec3 cg=vec3(0.),cd=vec3(0.),cs=vec3(0.),nG=vec3(.5,.5,1.),nD=nG;
+        if(site<.99){cg=1.45*textureGrad(tG,w*.22,gx*.22,gy*.22).rgb*mix(.75,1.25,textureGrad(tG,w*.031,gx*.031,gy*.031).g*2.6)*mix(vec3(.82,.95,.8),vec3(1.25,1.1,.8),n3);nG=textureGrad(tGn,w*.22,gx*.22,gy*.22).xyz;}
+        if(site>.01){cd=textureGrad(tD,w*.19,gx*.19,gy*.19).rgb;cd=mix(vec3(dot(cd,vec3(.33))),cd,.62)*1.45*(.85+.3*n2);
+          if(hard<.89)nD=textureGrad(tDn,w*.19,gx*.19,gy*.19).xyz;
+          if(hard>.01){cs=textureGrad(tS,w*.55,gx*.55,gy*.55).rgb*vec3(1.4,1.3,1.14);nD=mix(nD,textureGrad(tSn,w*.55,gx*.55,gy*.55).xyz,hard);}}
         float tr=0.;for(int i=0;i<2;i++){float c=-8.5+(i==0?-1.05:1.05)+(n3-.5)*.8;tr=max(tr,smoothstep(.55,.2,abs(w.y-c)));}
         float ribs=.5+.5*sin(w.x*21.+sin(w.y*9.));
         vec3 c=mix(cd,mix(cd,cs,.75),hard);c*=1.-tr*(.3+.16*ribs);
         float pit=smoothstep(-.35,-1.1,vW.y)*step(abs(w.y+17.),6.);c=mix(c,cd*vec3(.62,.55,.5),pit);
-        c*=.82+.36*n1;diffuseColor.rgb=mix(cg,c,site);`)
-      .replace('#include <normal_fragment_maps>', `vec3 tn=mix(texture2D(tGn,w*.22).xyz,mix(texture2D(tDn,w*.19).xyz,texture2D(tSn,w*.55).xyz,hard),site)*2.-1.;tn.xy*=1.1*(1.-tr*.4);
-        normal=normalize((viewMatrix*vec4(normalize(vec3(tn.x,tn.z,tn.y)+(inverse(mat3(viewMatrix))*normal-vec3(0.,1.,0.))),0.)).xyz);`)
+        c*=.82+.36*n1;diffuseColor.rgb=mix(cg,c,site)*mix(1.,.5,smoothstep(-28.,-33.,w.y+ed*.3));`)
+      .replace('#include <normal_fragment_maps>', `vec3 tn=mix(nG,nD,site)*2.-1.;tn.xy*=1.1*(1.-tr*.4);normal=normalize(mat3(viewMatrix)*(normalize(vWn)+vec3(tn.x,tn.z-1.,tn.y)));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.95,.9-tr*.2,site);');
   };
-  { const m = new THREE.Mesh(ground, gMat); m.receiveShadow = true; scene.add(m); }
+  { const m = new THREE.Mesh(ground, gMat); m.receiveShadow = true; m.renderOrder = 2; scene.add(m); }
   { // oddaljeni grebeni
     for (const [z, a, b, c] of [[-300, 34, 42, 0x3c4a3c], [-400, 62, 70, 0x4d5c5e], [-500, 95, 110, 0x6d7d88]]) {
       const g = new THREE.PlaneGeometry(1300, 1, 260, 14), p = g.attributes.position;
@@ -209,7 +213,7 @@ export async function gradbisce(el, { logo = 'logo.webp', kakovost = 'auto', zac
   const slab = (w, h, y, mat, x0 = -150, x1 = 150) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, w, 1, 1, 1), mat); m.position.set((x0 + x1) / 2, y - h / 2, 0); m.receiveShadow = true; scene.add(m); return m; };
   const roadShader = (m, asphalt) => {
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, R, { tA: { value: asphalt ? T.asph[0] : T.gravel[0] }, tN: { value: asphalt ? T.asph[1] : T.gravel[1] } });
+      Object.assign(s.uniforms, R, { tZ, tA: { value: asphalt ? T.asph[0] : T.gravel[0] }, tN: { value: asphalt ? T.asph[1] : T.gravel[1] } });
       s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
       s.fragmentShader = 'varying vec3 vW;uniform sampler2D tA,tN;uniform float uP,uL;uniform vec2 uR;\n' + GN + s.fragmentShader
         .replace('#include <map_fragment>', asphalt ? `if(vW.x>uP)discard;vec2 w=vW.xz;float n1=gN(vec3(w*.35,1.)),n2=gN(vec3(w*3.,2.)),n4=gN(vec3(w*40.,2.));
@@ -222,7 +226,7 @@ export async function gradbisce(el, { logo = 'logo.webp', kakovost = 'auto', zac
           ln*=step(w.x,uL)*smoothstep(.12,.4,n4+.25*n2);
           c=mix(c,vec3(.83,.83,.8),ln*.93);diffuseColor.rgb=c;` : `vec2 w=vW.xz;float n1=gN(vec3(w*.3,1.)),n2=gN(vec3(w*1.4,2.)),rolled=0.,wet=0.,ln=0.;
           vec3 c=mix(texture2D(tA,w*.62).rgb,texture2D(tA,w.yx*.17).rgb,.3)*vec3(1.5,1.43,1.3);float tr=smoothstep(.5,.2,abs(abs(w.y+sin(w.x*.05)*.3)-1.05));c*=(.86+.26*n1)*(1.-tr*.2);diffuseColor.rgb=c;`)
-        .replace('#include <normal_fragment_maps>', `if(vNormal.y>-2.){vec3 tn=texture2D(tN,w*${asphalt ? '.55' : '.62'}).xyz*2.-1.;tn.xy*=${asphalt ? 'mix(1.6,.45,rolled)*(1.-ln*.6)' : '1.2'};vec3 wn=inverse(mat3(viewMatrix))*normal;if(wn.y>.5)normal=normalize(mat3(viewMatrix)*vec3(tn.x,tn.z,tn.y));}`)
+        .replace('#include <normal_fragment_maps>', `if(vNormal.y>-2.){vec3 tn=texture2D(tN,w*${asphalt ? '.55' : '.62'}).xyz*2.-1.;tn.xy*=${asphalt ? 'mix(1.6,.45,rolled)*(1.-ln*.6)' : '1.2'};if(dot(normal,viewMatrix[1].xyz)>.5)normal=normalize(mat3(viewMatrix)*vec3(tn.x,tn.z,tn.y));}`)
         .replace('#include <roughnessmap_fragment>', asphalt ? '#include <roughnessmap_fragment>\nroughnessFactor=mix(.92,.74,rolled)-wet*.34*n1-ln*.15;' : '#include <roughnessmap_fragment>');
     }; m.customProgramCacheKey = () => 'road' + asphalt; return m;
   };
@@ -333,7 +337,7 @@ export async function gradbisce(el, { logo = 'logo.webp', kakovost = 'auto', zac
     const heap = new THREE.Mesh(new THREE.PlaneGeometry(6.1, 2.36, 40, 18), M.soil); heap.geometry.rotateX(-PI / 2); heap.receiveShadow = heap.castShadow = true; const hp = heap.geometry.attributes.position, h0 = []; for (let i = 0; i < hp.count; i++) { const x = hp.getX(i) / 3.05, z = hp.getZ(i) / 1.18; h0.push((1 - x ** 4) * (1 - abs(z) ** 2.2) * .75 + (fbm(x * 4 + 9, z * 3 + 9, 99, 5) - .5) * .35); } heap.position.set(3, .2, 0);
     const bed = grp(b.build(), gate, heap); bed.add(decal(3.6, 3, .84, W + .045), decal(3.6, 3, .84, -W - .045, PI)); bed.position.set(.35, 1.25, 0); g.add(bed);
     const cyl = ram(.13, 1.3); g.add(cyl);
-    g.keson = (a, full, mat, slide = 0) => { bed.rotation.z = a; gate.rotation.z = -a * 1.25; heap.material = mat; for (let i = 0; i < hp.count; i++) { const x = hp.getX(i) / 6.1 + .5; hp.setY(i, max(.0, full * 1.05 + h0[i] * min(1, full * 1.6) - slide * max(0, x - .12) * 1.5)); } hp.needsUpdate = true; heap.geometry.computeVertexNormals(); cyl.med(5.6, 1.05, .35 + 5.7 * cos(a) - .05 * sin(a), 1.25 + 5.7 * sin(a)); cyl.visible = a > .02; };
+    g.keson = (a, full, mat, slide = 0) => { bed.rotation.z = a; gate.rotation.z = -a * 1.25; heap.material = mat; const kk = Math.round(full * 60) + Math.round(slide * 60) * 1000; if (kk !== g.kk) { g.kk = kk; for (let i = 0; i < hp.count; i++) { const x = hp.getX(i) / 6.1 + .5; hp.setY(i, max(.0, full * 1.05 + h0[i] * min(1, full * 1.6) - slide * max(0, x - .12) * 1.5)); } hp.needsUpdate = true; heap.geometry.computeVertexNormals(); } cyl.med(5.6, 1.05, .35 + 5.7 * cos(a) - .05 * sin(a), 1.25 + 5.7 * sin(a)); cyl.visible = a > .02; };
     g.kolesa = d => { for (const w of whs) w.rotation.z = -d / .54; }; return g;
   }
 
@@ -451,24 +455,24 @@ export async function gradbisce(el, { logo = 'logo.webp', kakovost = 'auto', zac
     const leaf = canvasTex(256, 256, (c, w) => { for (let i = 0; i < 900; i++) { const a = rnd(0, 6.28), r = Math.sqrt(rnd()) * w * .46, l = rnd(19, 43) | 0, s = rnd(4, 8); c.save(); c.translate(w / 2 + cos(a) * r, w / 2 + sin(a) * r); c.rotate(rnd(0, 6.28)); c.fillStyle = `hsl(${rnd(76, 104) | 0} ${rnd(27, 42) | 0}% ${l}%)`; c.beginPath(); c.ellipse(0, 0, s, s * .5, 0, 0, 7); c.fill(); c.restore(); } }, 4);
     const fir = canvasTex(256, 256, (c, w) => { c.lineCap = 'round'; const tw = (x, y, a, l, d) => { const x2 = x + cos(a) * l, y2 = y + sin(a) * l; c.strokeStyle = '#3b3220'; c.lineWidth = d ? 2 : 4; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); for (let i = 0; i < l / 1.6; i++) { const k = i / (l / 1.6), px = lerp(x, x2, k), py = lerp(y, y2, k); for (const s of [-1, 1]) { const b = a + s * rnd(.5, .95), m = rnd(9, 15) * (1.15 - k * .6); c.strokeStyle = `hsl(${rnd(100, 135) | 0} ${rnd(22, 36) | 0}% ${rnd(17, 33) | 0}%)`; c.lineWidth = 2.2; c.beginPath(); c.moveTo(px, py); c.lineTo(px + cos(b) * m, py + sin(b) * m); c.stroke(); } } if (!d) for (let i = 1; i < 8; i++) for (const s of [-1, 1]) tw(lerp(x, x2, i / 8.5), lerp(y, y2, i / 8.5), a + s * .75, (1 - i / 9) * 88 + 16, 1); }; tw(6, w / 2, 0, 232, 0); }, 4);
     const card = (P, N, U, o, u, v, n) => { const c = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]; for (const [a, b] of c) { P.push(o.x + u.x * a + v.x * b, o.y + u.y * a + v.y * b, o.z + u.z * a + v.z * b); N.push(n.x, n.y, n.z); U.push(a / 2 + .5, b / 2 + .5); } };
-    const geo = (P, N, U) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g; };
+    const geo = (P, N, U) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); const C = []; let hi = 0; for (let i = 1; i < P.length; i += 3) hi = max(hi, P[i]); for (let i = 0; i < P.length; i += 3) { const k = clamp(.38 + .75 * P[i + 1] / hi + .12 * N[i * 1 + 2]); C.push(k, k, k); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; };
     const broad = () => { const P = [], N = [], U = []; const bl = []; for (let i = 0; i < 9; i++) { const a = rnd(0, 6.28), r = rnd(.3, 1.9); bl.push([V(cos(a) * r, rnd(3.2, 6.6), sin(a) * r), rnd(1.1, 1.8)]); } for (const [c, R] of bl) for (let i = 0; i < 26; i++) { const n = V(rnd(-1, 1), rnd(-.7, 1), rnd(-1, 1)).normalize(), o = c.clone().addScaledVector(n, R * rnd(.6, 1)), u = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).cross(n).normalize(), v = n.clone().cross(u).addScaledVector(n, rnd(-.6, .6)).normalize(), s = rnd(.4, .72), nn = o.clone().sub(V(0, 4.4, 0)).normalize().lerp(n, .4).add(V(0, .25, 0)).normalize(); card(P, N, U, o, u.multiplyScalar(s), v.multiplyScalar(s), nn); } return geo(P, N, U); };
     const spruce = () => { const P = [], N = [], U = [], H = 11; for (let y = 1.1; y < H - .3; y += .42) { const R = (1 - y / H) * 2.7 + .25, n = max(5, floor(R * 4)), a0 = rnd(0, 6); for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283 + rnd(-.2, .2), d = V(cos(a), -.32 - rnd(0, .2), sin(a)).normalize(), t = V(-sin(a), 0, cos(a)), l = R * rnd(.85, 1.12) / 2; card(P, N, U, V(0, y, 0).addScaledVector(d, l), d.clone().multiplyScalar(l), t.multiplyScalar(l * .85 + .1), V(cos(a) * .8, .75, sin(a) * .8).normalize()); } } card(P, N, U, V(0, H - .2, 0), V(0, .6, 0), V(.2, 0, .2), V(0, 1, 0)); return geo(P, N, U); };
-    const trunk = std(0x4a3b2c, 1), mk = map => new THREE.MeshStandardMaterial({ map, alphaTest: .42, side: THREE.DoubleSide, roughness: .85, envMapIntensity: .8 }), mL = mk(leaf), mF = mk(fir);
-    for (const m of [mL, mF]) m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*vec3(.10,.12,.05);\n#include <opaque_fragment>'); };
+    const trunk = std(0x4a3b2c, 1), mk = map => new THREE.MeshLambertMaterial({ map, alphaTest: .42, side: THREE.DoubleSide, vertexColors: true }), mL = mk(leaf), mF = mk(fir);
+    for (const m of [mL, mF]) m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*vec3(.26,.28,.16);\n#include <opaque_fragment>'); };
     const lists = [[], [], [], []], N = [220, 620, 900][q] || 220; let tries = 0;
     while (lists.flat().length < N && tries++ < 20000) { const x = rnd(-150, 150), d = rnd() ** 1.7, z = -28 - d * 150; if (nz(x, z, 30) < .44 && z > -70) continue; const f = nz(x + 300, z, 40) + d * .22 > .53; lists[(f ? 2 : 0) + (rnd() > .5 ? 1 : 0)].push([x, height(x, z) - .15, z, rnd(0, 6), (f ? rnd(.75, 1.45) : rnd(.8, 1.35)) * (z > -34 ? .75 : 1)]); }
     for (let i = 0; i < 14; i++) lists[i % 4].push([(i % 2 ? 1 : -1) * rnd(48, 90), 0, rnd(10, 24), rnd(0, 6), rnd(.8, 1.2)]);
-    [broad(), broad(), spruce(), spruce()].flatMap((g, k) => [true, false].map(b => [g, k, lists[k].filter(p => (p[2] > -46 && abs(p[0]) < 75) === b), b])).forEach(([g, k, L, blizu]) => { if (!L.length) return; const m = new THREE.InstancedMesh(g, k < 2 ? mL : mF, L.length), tm = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, k < 2 ? .24 : .2, k < 2 ? 5 : 9, 8).translate(0, k < 2 ? 2.5 : 4.5, 0), trunk, L.length), o = new THREE.Object3D(), c = new THREE.Color(); L.forEach(([x, y, z, r, s], i) => { o.position.set(x, y, z); o.rotation.y = r; o.scale.set(s, s * rnd(.9, 1.15), s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); tm.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setHSL(k < 2 ? rnd(.13, .27) : .3, .22, rnd(.62, .92))); }); m.castShadow = tm.castShadow = blizu; m.receiveShadow = blizu; m.frustumCulled = tm.frustumCulled = false; scene.add(m, tm); foliage.push(m); });
+    [broad(), broad(), spruce(), spruce()].flatMap((g, k) => [true, false].map(b => [g, k, lists[k].filter(p => (p[2] > -46 && abs(p[0]) < 75) === b), b])).forEach(([g, k, L, blizu]) => { if (!L.length) return; const m = new THREE.InstancedMesh(g, k < 2 ? mL : mF, L.length), tm = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, k < 2 ? .24 : .2, k < 2 ? 5 : 9, 8).translate(0, k < 2 ? 2.5 : 4.5, 0), trunk, L.length), o = new THREE.Object3D(), c = new THREE.Color(); L.forEach(([x, y, z, r, s], i) => { o.position.set(x, y, z); o.rotation.y = r; o.scale.set(s, s * rnd(.9, 1.15), s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); tm.setMatrixAt(i, o.matrix); m.setColorAt(i, c.setHSL(k < 2 ? rnd(.13, .27) : .3, .22, rnd(.62, .92))); }); m.renderOrder = 1; tm.receiveShadow = false; m.frustumCulled = tm.frustumCulled = false; scene.add(m, tm); foliage.push(m); });
     // trava v ospredju in ob robovih
     const P = [], NN = [], C = []; for (let i = 0; i < 9; i++) { const a = rnd(0, 6.28), x = rnd(-.16, .16), z = rnd(-.16, .16), h = rnd(.1, .3), b = rnd(-.1, .1), w = .012; P.push(x - cos(a) * w, 0, z - sin(a) * w, x + cos(a) * w, 0, z + sin(a) * w, x + b, h, z + b * .6); for (let k = 0; k < 3; k++) NN.push(0, 1, 0); C.push(.3, .3, .3, .3, .3, .3, 1, 1, 1); }
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-    const n = [4000, 12000, 30000][q], gm = new THREE.InstancedMesh(gg, std(0xffffff, .8, 0, { side: THREE.DoubleSide, vertexColors: true }), n), o = new THREE.Object3D(), c = new THREE.Color(); let k = 0; for (let i = 0; i < n * 3 && k < n; i++) { const back = rnd() < .18, x = rnd(-48, 48), z = back ? rnd(-34, -24.5) : 7 + rnd() ** 1.3 * 20; if (nz(x, z, 3) < .42 && z < 9.5 && !back) continue; o.position.set(x, height(x, z) - .02, z); o.rotation.y = rnd(0, 6); o.scale.setScalar(rnd(.7, 1.7)); o.updateMatrix(); gm.setMatrixAt(k, o.matrix); gm.setColorAt(k++, c.setHSL(rnd(.17, .26), rnd(.3, .45), rnd(.3, .5))); } gm.count = k; gm.receiveShadow = true; gm.frustumCulled = false; scene.add(gm); foliage.push(gm);
+    const n = [4000, 12000, 30000][q], gm = new THREE.InstancedMesh(gg, (m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); }; return m; })(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true })), n), o = new THREE.Object3D(), c = new THREE.Color(); let k = 0; for (let i = 0; i < n * 3 && k < n; i++) { const back = rnd() < .18, x = rnd(-48, 48), z = back ? rnd(-34, -24.5) : 7 + rnd() ** 1.3 * 20; if (nz(x, z, 3) < .42 && z < 9.5 && !back) continue; o.position.set(x, height(x, z) - .02, z); o.rotation.y = rnd(0, 6); o.scale.setScalar(rnd(.7, 1.7)); o.updateMatrix(); gm.setMatrixAt(k, o.matrix); gm.setColorAt(k++, c.setHSL(rnd(.17, .26), rnd(.3, .45), rnd(.3, .5))); } gm.count = k;  gm.frustumCulled = false; scene.add(gm); foliage.push(gm);
   }
   await pauza();
 
   /* stroji in ljudje */
-  const EX = at(excavator(), 22, 0, -17), TL = at(truck(M.white, M.navy), 17.6, 0, -23.2), TA = at(truck(M.yel, M.navy), 0, .02, 0), TV = at(truck(M.white, M.yel), 60, .02, -8.5, PI), PV = at(paver(), 0, .02, 0), RO = [at(roller(), 0, .12, -1.78), at(roller(), 0, .12, 1.78)];
+  const EX = (await pauza(), at)(excavator(), 22, 0, -17), TL = (await pauza(), at)(truck(M.white, M.navy), 17.6, 0, -23.2), TA = (await pauza(), at)(truck(M.yel, M.navy), 0, .02, 0), TV = (await pauza(), at)(truck(M.white, M.yel), 60, .02, -8.5, PI), PV = (await pauza(), at)(paver(), 0, .02, 0), RO = [at(roller(), 0, .12, -1.78), (await pauza(), at)(roller(), 0, .12, 1.78)];
   EX.rotation.y = 0; const EX2 = at(excavator(), -33, 0, -18.5, .5); EX2.pose(.4, 5.6, 1.6, -.35, 0);
   const rake = () => new Part().bar(M.wood, [.1, 1.15, -.1], [1.35, .08, .1], .017).box(M.steel, .05, .09, .75, 1.38, .06, .1, .01).build(), shovel = () => new Part().bar(M.wood, [.15, 1.2, -.12], [.85, .35, .1], .018).box(M.steel, .32, .02, .24, 1, .2, .12, .005, [0, 0, -.65]).build();
   const W = { r1: at(worker({ tool: rake() }), 0, .12, 2.6, PI), r2: at(worker({ tool: rake(), hat: M.hat }), 0, .12, -2.4, PI), sc: at(worker({ hat: M.hat }), 0, .55, 2.9, 0), op: worker({ sit: 1 }), l1: at(worker({}), 0, .12, 0), sh: at(worker({ tool: shovel() }), 0, .02, 4.15, PI * .5), bo: at(worker({ hat: M.hat, vest: M.vest }), -8.3, 0, -10.9, -.5), bo2: at(worker({}), -7.3, 0, -10.5, PI + .3), fl: at(worker({}), 34, 0, -6.4, -2.4) };
@@ -479,7 +483,7 @@ export async function gradbisce(el, { logo = 'logo.webp', kakovost = 'auto', zac
   /* para, prah, izpuh – brez stanja, izračunano iz časa */
   const puffs = (n, life, size, color, op, up, spread, box) => {
     const g = new THREE.BufferGeometry(), a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = rnd(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('s', new THREE.BufferAttribute(a, 4));
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, o: { value: V(0, 0, 0) }, v: { value: V(0, 0, 0) }, k: { value: 1 }, px: { value: 800 }, c: { value: new THREE.Color(color) }, b: { value: V(...box) } },
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tZ, t: { value: 0 }, o: { value: V(0, 0, 0) }, v: { value: V(0, 0, 0) }, k: { value: 1 }, px: { value: 800 }, c: { value: new THREE.Color(color) }, b: { value: V(...box) } },
       vertexShader: `attribute vec4 s;uniform float t,px;uniform vec3 o,v,b;varying float a;varying float r;void main(){float g=fract(t/${life.toFixed(2)}+s.x),A=g*${life.toFixed(2)};vec3 p=o-v*A+(s.yzw-.5)*b+vec3((s.y-.5)*${spread.toFixed(2)}+.25,${up.toFixed(2)}*(.6+s.z*.8),(s.w-.5)*${spread.toFixed(2)})*A;vec4 q=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=min(px*${size.toFixed(2)}*(.35+g*1.4)/-q.z,420.);a=smoothstep(0.,.12,g)*pow(1.-g,1.6);r=s.y*6.28;}`,
       fragmentShader: `uniform vec3 c;uniform float k;varying float a,r;${GN}void main(){vec2 p=gl_PointCoord-.5;float d=length(p);p=mat2(cos(r),-sin(r),sin(r),cos(r))*p;float n=gN(vec3(p*5.,r*9.))*.6+gN(vec3(p*11.,r*5.))*.4;float m=smoothstep(.5,.05,d+(n-.5)*.35);gl_FragColor=vec4(c,m*a*k*${op.toFixed(3)});\n#include <tonemapping_fragment>\n}` });
     const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 5; scene.add(p); return m.uniforms;
@@ -533,19 +537,27 @@ export async function gradbisce(el, { logo = 'logo.webp', kakovost = 'auto', zac
     comp.addPass(new RenderPass(scene, cam)); gtao = new GTAOPass(scene, cam, s.x, s.y); gtao.blendIntensity = .85; gtao.updateGtaoMaterial({ radius: .7, distanceExponent: 1.4, thickness: 1.2, scale: 1.1, samples: 12 }); const r = gtao.render.bind(gtao); gtao.render = (...a) => { foliage.forEach(f => f.visible = false); lMat.visible = false; r(...a); foliage.forEach(f => f.visible = true); lMat.visible = true; };
     comp.addPass(gtao); comp.addPass(new UnrealBloomPass(s.clone().multiplyScalar(.5), .16, .5, .95)); comp.addPass(new OutputPass());
   }
-  function size() { const w = el.clientWidth || 1, h = el.clientHeight || 1; aspect = w / h; cam.aspect = aspect; cam.fov = aspect < 1 ? 50 : aspect < 1.4 ? 44 : 38; { const d = typeof dvig === 'function' ? dvig(w, h) : dvig; d ? cam.setViewOffset(w, h, 0, h * d, w, h) : cam.clearViewOffset(); } cam.updateProjectionMatrix(); renderer.setPixelRatio(q > 1 ? min(devicePixelRatio, 1.5) : min(devicePixelRatio, 1.4) * rez / 1.4); renderer.setSize(w, h, false); const p = h * renderer.getPixelRatio(); [steam, steam2, dustV, dustB, exh].forEach(u => u.px.value = p * .9); pipeline(); if (!run) draw(); }
-  let sl = 0; renderer.shadowMap.autoUpdate = q > 1;
-  const draw = () => { pose(time); if (q < 2 && (!run || sl++ % 3 === 0)) renderer.shadowMap.needsUpdate = true; comp ? comp.render() : renderer.render(scene, cam); };
+  function size() { const w = el.clientWidth || 1, h = el.clientHeight || 1; aspect = w / h; cam.aspect = aspect; cam.fov = aspect < 1 ? 50 : aspect < 1.4 ? 44 : 38; { const d = typeof dvig === 'function' ? dvig(w, h) : dvig; d ? cam.setViewOffset(w, h, 0, h * d, w, h) : cam.clearViewOffset(); } cam.updateProjectionMatrix(); renderer.setPixelRatio(q > 1 ? min(devicePixelRatio, 1.5) : min(min(devicePixelRatio, 1.4), Math.sqrt(1.9e6 / (w * h))) * min(1, rez / 1.25)); renderer.setSize(w, h, false); const p = h * renderer.getPixelRatio(); [steam, steam2, dustV, dustB, exh].forEach(u => u.px.value = p * .9); pipeline(); if (!run) draw(); }
+  const draw = () => { pose(time); comp ? comp.render() : renderer.render(scene, cam); };
   let time = zacetek, run = false, last = 0, raf = 0, slow = 0, cnt = 0, vis = true, user = !still;
-  const loop = n => { raf = requestAnimationFrame(loop); const dt = (n - last) / 1000; last = n; time += min(dt, .1); draw();
-    // prilagodljiva ločljivost: če naprava ne zmore ~40 sličic/s, jo postopno zniža
-    if (kakovost === 'auto' && ++cnt > 15 && dt < .5) { slow += dt; if (cnt === 50) { if (slow / 35 > .025 && rez > .7) { rez = max(.7, rez * clamp(Math.sqrt(.02 / (slow / 35)), .6, .88)); size(); } cnt = 0; slow = 0; } } };
-  const upd = () => { const w = user && vis && !document.hidden; if (w === run) return; run = w; if (w) { last = performance.now(); cnt = 0; slow = 0; raf = requestAnimationFrame(loop); } else cancelAnimationFrame(raf); };
+  // enakomeren ritem: 60 sličic/s (na 120 Hz zaslonu vsaka druga osvežitev). Če naprava ne zmore, zniža ločljivost, nazadnje preklopi na mirnih 30.
+  let takt = 1 / 60, korak = 1, tik = 0, zgresil = 0;
+  const cilj = f => { korak = max(1, Math.round(1 / takt / f)); };
+  const loop = n => { raf = requestAnimationFrame(loop); if (++tik % korak) return;
+    const dt = (n - last) / 1000, e = korak * takt; last = n; time += min(.1, max(1, Math.round(dt / e)) * e); draw();
+    if (kakovost !== 'auto' || dt > .4 || ++cnt < 10) return; if (dt > e * 1.4) zgresil++;
+    if (cnt === 55) { if (zgresil > 5) { if (rez > .85) { rez = max(.85, rez * .82); size(); } else if (1 / e > 45) cilj(30); else if (rez > .6) { rez = .6; size(); } } cnt = zgresil = 0; } };
+  const upd = () => { const w = user && vis && !document.hidden; if (w === run) return; run = w; if (w) { last = performance.now(); cnt = zgresil = tik = 0; raf = requestAnimationFrame(loop); } else cancelAnimationFrame(raf); };
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
   if (still) time = 30;
-  el.append(cv, fade); size(); const ro = new ResizeObserver(size); ro.observe(el);
+  { // hitrost osveževanja zaslona
+    const d = []; let a = await new Promise(requestAnimationFrame); for (let i = 0; i < 14; i++) { const b = await new Promise(requestAnimationFrame); d.push(b - a); a = b; } d.sort((a, b) => a - b); takt = 1 / Math.round(1000 / clamp(d[5], 6.9, 17)); cilj(60);
+  }
+  cv.style.visibility = fade.style.visibility = 'hidden'; el.append(cv, fade); pose(time); await renderer.compileAsync(scene, cam);
+  { const v = []; scene.traverse(o => { if (o.isMesh || o.isPoints) { v.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; } }); renderer.setSize(64, 32, false); renderer.render(scene, cam); for (const [o, f, vi] of v) { o.frustumCulled = f; o.visible = vi; } await pauza(); }
+  size(); cv.style.visibility = fade.style.visibility = ''; const ro = new ResizeObserver(size); ro.observe(el);
   const io = new IntersectionObserver(e => { vis = e[0].isIntersecting; upd(); }); io.observe(el); document.addEventListener('visibilitychange', upd);
   if (!touch) el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width * 2 - 1; my = -((e.clientY - r.top) / r.height * 2 - 1); });
   upd(); el.classList.add('je-pripravljeno');
-  return { get tece() { return user; }, predvajaj(v = !user) { user = v; upd(); return user; }, naCas(s) { time = s; draw(); }, get cas() { return time % DOLZINA; }, info: () => renderer.info.render, canvas: cv, cam, unici() { user = false; upd(); ro.disconnect(); io.disconnect(); renderer.dispose(); cv.remove(); fade.remove(); } };
+  return { get tece() { return user; }, predvajaj(v = !user) { user = v; upd(); return user; }, naCas(s) { time = s; draw(); }, get cas() { return time % DOLZINA; }, info: () => renderer.info.render, canvas: cv, cam, scene, renderer, unici() { user = false; upd(); ro.disconnect(); io.disconnect(); renderer.dispose(); cv.remove(); fade.remove(); } };
 }
